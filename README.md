@@ -5,6 +5,41 @@
 - 后端：`FastAPI`（`backend/`：HTTP 层 + `backend/core/` 命理算法）
 - 前端：`Vue3 + TypeScript`（`frontend/`，依赖 `iztro` 排紫微盘）
 
+## 项目初始化
+
+克隆仓库后，先完成依赖与环境文件（**Windows / macOS / Linux** 通用）。
+
+### 一键安装（推荐）
+
+需已安装 **Python 3.9+** 与 **Node.js（含 npm）**。在项目根目录执行：
+
+```bash
+python setup_env.py
+```
+
+常用参数：
+
+- `python setup_env.py --check-only`：只检测版本与依赖是否就绪，不执行安装。
+- `python setup_env.py --init-env`：若不存在则从 `.env.example` 创建根目录 `.env` 与 `frontend/.env`（已存在则跳过）。
+- `python setup_env.py --skip-pip` / `--skip-npm`：跳过对应安装步骤。
+
+Windows 上若 `python` 不可用，可尝试 `py -3 setup_env.py`。
+
+### 手动安装（与一键等价）
+
+```bash
+pip install -r requirements.txt
+cd frontend && npm install && cd ..
+```
+
+### 环境与 API 地址
+
+- 默认开发环境下，前端请求 **`http://localhost:8000`**。若需修改后端地址，在 **`frontend/.env`** 中设置 `VITE_API_BASE_URL`（Vite 只读取 `frontend/` 下的 `.env`）。
+- 将 `.env.example` 复制到 `frontend/.env`（macOS / Linux：`cp .env.example frontend/.env`；Windows PowerShell：`Copy-Item .env.example frontend/.env`），再按需编辑。
+- 根目录 **`.env`** 供后端读取 `DEEPSEEK_API_KEY` 等；使用 `./dev.sh` 时会自动 `source` 该文件。
+
+初始化完成后，见下文 **「启动」**。
+
 ## 架构
 
 ```text
@@ -47,39 +82,6 @@ bazi-mingli/
 └── .env.example
 ```
 
-## 安装
-
-### 新机器一键（推荐，Windows / macOS / Linux）
-
-需已安装 **Python 3.9+** 与 **Node.js（含 npm）**。在项目根目录执行：
-
-```bash
-python setup_env.py
-```
-
-常用参数：
-
-- `python setup_env.py --check-only`：只检测版本与依赖是否就绪，不执行安装。
-- `python setup_env.py --init-env`：若不存在则从 `.env.example` 创建根目录 `.env` 与 `frontend/.env`（已存在则跳过）。
-- `python setup_env.py --skip-pip` / `--skip-npm`：跳过对应安装步骤。
-
-Windows 上若 `python` 不可用，可尝试 `py -3 setup_env.py`。
-
-### 手动安装（与一键等价）
-
-#### 1) 后端依赖
-
-```bash
-pip install -r requirements.txt
-```
-
-#### 2) 前端依赖
-
-```bash
-cd frontend
-npm install
-```
-
 ## 启动
 
 ### 开发模式（热重载）
@@ -111,15 +113,6 @@ python start_prod.py
 常用参数：`--host 0.0.0.0`、`--port 8000`、`--skip-build`（已有 `frontend/dist` 时）、`--workers 1`。启动前会读取根目录 `.env` 并入进程环境（不覆盖已导出的变量），便于配置 `DEEPSEEK_API_KEY` 等。
 
 等价命令：`python scripts/start_prod.py ...`。
-
-默认前端请求 `http://localhost:8000`，如需修改：
-
-```bash
-cp .env.example frontend/.env
-# 编辑 frontend/.env 中的 VITE_API_BASE_URL
-```
-
-根目录 `.env` 可由 `dev.sh` 自动加载，用于后端读取 `DEEPSEEK_API_KEY` 等。
 
 ## API 概览
 
