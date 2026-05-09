@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    @apply font-traditional text-china-ink antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 标题：匾额字距；正文略疏行距 */
+  h1,
+  h2 {
+    @apply font-seal font-normal text-china-ink;
+    letter-spacing: theme("letterSpacing.plaque");
+  }
+
+  h3 {
+    @apply font-seal font-normal text-china-ink;
+    letter-spacing: theme("letterSpacing.heading");
+  }
+
+  * {
+    @apply box-border;
+  }
+
+  /* 宣纸米白 + 纸筋 + 极淡朱砂/青绿晕染（国风 Skill 低饱和） */
+  body {
+    @apply relative m-0 min-h-screen overflow-x-hidden bg-china-paper leading-[1.75];
+    letter-spacing: theme("letterSpacing.loosecn");
+    background-image:
+      repeating-linear-gradient(
+        125deg,
+        transparent 0,
+        transparent 3px,
+        rgba(26, 26, 26, 0.014) 3px,
+        rgba(26, 26, 26, 0.014) 4px
+      ),
+      repeating-linear-gradient(
+        -125deg,
+        transparent 0,
+        transparent 5px,
+        rgba(26, 26, 26, 0.01) 5px,
+        rgba(26, 26, 26, 0.01) 6px
+      ),
+      radial-gradient(ellipse 110% 55% at 50% -15%, rgba(200, 75, 75, 0.045), transparent 58%),
+      radial-gradient(ellipse 65% 40% at 0% 100%, rgba(92, 122, 111, 0.065), transparent 52%),
+      radial-gradient(ellipse 50% 35% at 100% 85%, rgba(232, 185, 35, 0.04), transparent 50%);
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.4;
+    background-image: url("/textures/xiangyun-tile.svg");
+    background-size: 200px 200px;
+    background-repeat: repeat;
+  }
+
+  #app {
+    @apply relative z-[1] w-full;
+  }
+
+  /** 与页眉页脚同宽的内容栏（PC + 移动端边距） */
+  .app-frame {
+    @apply mx-auto w-full max-w-[980px] px-3 sm:px-5;
+  }
+
+  label {
+    @apply text-[13px] text-china-indigo;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+
+  input,
+  select {
+    @apply w-full rounded-xl border border-china-mist bg-white/85 px-2.5 py-2 text-china-ink shadow-guo-sm transition-shadow placeholder:text-china-indigo/55 focus:border-china-vermilion/40 focus:shadow-guo focus:outline-none;
+  }
+
+  button {
+    @apply cursor-pointer rounded-xl border border-china-mist bg-white/90 px-2.5 py-2 font-bold text-china-ink transition-all duration-300 hover:border-china-mist/90 hover:shadow-guo-sm active:scale-[0.98];
+  }
+}
+
+@layer components {
+  .card {
+    @apply relative overflow-hidden rounded border border-china-mist bg-white/80 p-3.5 shadow-guo backdrop-blur-[3px] sm:p-4;
+  }
+  .pillar-card {
+    @apply relative overflow-hidden rounded border border-china-mist bg-white/80 p-2 shadow-guo backdrop-blur-[3px] md:p-4;
+  }
+
+
+  button.primary {
+    @apply border-china-vermilion bg-china-vermilion text-white shadow-guo-sm transition-all duration-300 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-guo active:scale-[0.98] disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none;
+  }
+
+  /** 卷轴标题：下划虚线 + 朱砂点缀 */
+  .guo-title {
+    @apply border-b border-dotted border-china-vermilion/30 pb-1.5 font-seal text-china-ink;
+    letter-spacing: theme("letterSpacing.plaque");
+  }
+}

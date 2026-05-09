@@ -1,0 +1,280 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.wrap { padding: 1rem; }
+.legend { display: flex; gap: 16px; font-size: 11px; color: var(--color-text-secondary); margin-bottom: 8px; flex-wrap: wrap; }
+.legend span { display: flex; align-items: center; gap: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.tooltip-box { font-size: 12px; color: var(--color-text-secondary); min-height: 36px; padding: 6px 0; line-height: 1.5; }
+.darun-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.darun-tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+.darun-tag.active { background: var(--color-background-info); color: var(--color-text-info); border-color: transparent; }
+</style>
+
+<div class="wrap">
+  <div class="legend">
+    <span><i style="background:#1D9E75"></i>阳线（收&gt;开）</span>
+    <span><i style="background:#E24B4A"></i>阴线（收&lt;开）</span>
+    <span><i style="background:#378ADD;width:2px;height:12px;border-radius:0"></i>影线</span>
+    <span style="margin-left:8px;">鼠标悬停查看详情</span>
+  </div>
+  <div style="position:relative;width:100%;height:420px;">
+    <canvas id="kc"></canvas>
+  </div>
+  <div class="tooltip-box" id="tip">将鼠标移至K线查看流年详批</div>
+  <div class="darun-legend" id="drl"></div>
+</div>
+
+<script>
+const DATA = [
+  [1,1996,"童限","丙子",48,52,56,44,52,"丙子年生，命局初现，家庭呵护成长"],
+  [2,1997,"童限","丁丑",52,50,57,46,51,"丁火助用神，平稳健康，家庭温暖"],
+  [3,1998,"童限","戊寅",50,54,58,47,53,"戊土克水，木寅破局，活泼好动"],
+  [4,1999,"童限","己卯",54,51,58,48,52,"己土为官，性格塑造，学习平稳"],
+  [5,2000,"童限","庚辰",51,46,53,42,46,"庚金克木，小有波折，辰水帮身"],
+  [6,2001,"童限","辛巳",46,48,52,43,48,"辛金伤食，巳火冲克，情绪起伏"],
+  [7,2002,"童限","壬午",48,53,57,46,53,"壬水帮身，午火生财，学业进步"],
+  [8,2003,"童限","癸未",53,56,60,50,56,"癸水比肩旺，稳健成长，思维活跃"],
+  [9,2004,"童限","甲申",56,53,59,49,53,"甲木食神透，申金冲克，过渡调整"],
+  [10,2005,"癸巳","乙酉",53,58,63,51,58,"癸巳大运启动，乙木食神旺，灵动开窍"],
+  [11,2006,"癸巳","丙戌",58,65,68,55,64,"丙戌财星旺，成绩突出，社交活跃"],
+  [12,2007,"癸巳","丁亥",65,60,68,57,60,"丁火正财，亥水冲克，竞争加剧"],
+  [13,2008,"癸巳","戊子",60,55,63,50,55,"戊子官压制，规则约束，心理调适"],
+  [14,2009,"癸巳","己丑",55,62,66,52,61,"己丑土旺财官并现，学业有成"],
+  [15,2010,"癸巳","庚寅",62,58,65,55,58,"庚金伤食，寅木冲克，挑战与机遇并存"],
+  [16,2011,"癸巳","辛卯",58,54,62,50,54,"辛金克乙，卯酉冲，情绪波动压力大"],
+  [17,2012,"癸巳","壬辰",54,60,65,52,60,"壬水帮身，辰库开，稳中向上高考关键"],
+  [18,2013,"癸巳","癸巳",60,68,72,57,67,"癸巳并临食伤旺，才华展现高校入学"],
+  [19,2014,"癸巳","甲午",68,74,78,63,73,"甲木食神午火财旺，大运交接全面爆发"],
+  [20,2015,"甲午","乙未",74,78,82,68,77,"甲午大运乙未年，木火旺盛社会首战"],
+  [21,2016,"甲午","丙申",78,82,86,72,82,"丙申偏财旺，事业奠基，资金聚集"],
+  [22,2017,"甲午","丁酉",82,76,87,70,76,"丁酉卯酉冲，人际摩擦，稳中有降"],
+  [23,2018,"甲午","戊戌",76,80,84,70,80,"戊戌官星助力，晋升机会，稳步提升"],
+  [24,2019,"甲午","己亥",80,85,89,74,84,"己亥亥水帮身，偏财大进，财运亨通"],
+  [25,2020,"甲午","庚子",85,72,87,68,72,"庚子金水旺冲克木火，事业受阻调整"],
+  [26,2021,"甲午","辛丑",72,78,82,67,77,"辛丑逐步恢复，布局谋划，蛰伏积蓄"],
+  [27,2022,"甲午","壬寅",78,84,88,73,84,"壬寅水木相生，大运协力，事业反弹"],
+  [28,2023,"甲午","癸卯",84,89,93,79,88,"癸卯水木旺，食神发挥，项目突破"],
+  [29,2024,"甲午","甲辰",89,86,93,80,86,"甲辰比食双旺，辰库暗动，盛极防守"],
+  [30,2025,"甲午","乙巳",86,92,96,80,91,"乙巳木火旺食神生财，链上爆发之年"],
+  [31,2026,"乙未","丙午",92,88,96,82,88,"乙未大运丙午年，火旺双现，防盛极衰"],
+  [32,2027,"乙未","丁未",88,93,97,82,92,"丁未木火土并，财库满盈，投资收获"],
+  [33,2028,"乙未","戊申",93,85,96,78,85,"戊申金土旺克木火，财运回落防守"],
+  [34,2029,"乙未","己酉",85,80,88,74,80,"己酉官杀并现，职场压力大，宜守"],
+  [35,2030,"乙未","庚戌",80,74,83,68,74,"庚戌金克木戌合火，谷底布局阶段"],
+  [36,2031,"乙未","辛亥",74,80,84,69,79,"辛亥亥水帮身，逐步回升积累"],
+  [37,2032,"乙未","壬子",80,85,89,74,84,"壬子水旺帮身，食神得地，项目爆发"],
+  [38,2033,"乙未","癸丑",85,89,93,79,88,"癸丑比肩财库开，事业财富双丰收"],
+  [39,2034,"乙未","甲寅",89,94,98,83,93,"甲寅木旺食伤旺生财，大运流年最佳"],
+  [40,2035,"乙未","乙卯",94,90,98,84,90,"乙卯食伤旺泄，卯酉冲，防破财纠纷"],
+  [41,2036,"丙申","丙辰",90,95,99,84,94,"丙申大运丙辰年，财星双透，事业巅峰"],
+  [42,2037,"丙申","丁巳",95,98,100,88,97,"丁巳正偏财并旺，一生财富高峰年"],
+  [43,2038,"丙申","戊午",98,92,100,85,92,"戊午官星制身，功成名就，高位稳健"],
+  [44,2039,"丙申","己未",92,86,95,79,86,"己未土旺克水，官杀压制，防职场风险"],
+  [45,2040,"丙申","庚申",86,79,89,72,79,"庚申金旺克木，申冲寅，事业受阻"],
+  [46,2041,"丙申","辛酉",79,72,82,66,72,"辛酉金旺克乙，酉金归库，谷底守势"],
+  [47,2042,"丙申","壬戌",72,78,83,67,77,"壬戌水火相激，波动中有机遇，小回升"],
+  [48,2043,"丙申","癸亥",78,84,88,72,83,"癸亥水旺亥卯合木，财运回暖"],
+  [49,2044,"丙申","甲子",84,88,92,77,87,"甲子木水相生，食神生财，稳步向上"],
+  [50,2045,"丙申","乙丑",88,83,92,76,83,"乙丑食神入库，丑土制水，财势微落"],
+  [51,2046,"丁酉","丙寅",83,88,93,77,87,"丁酉大运丙寅年，火旺有力，事业复振"],
+  [52,2047,"丁酉","丁卯",88,84,92,78,84,"丁卯卯酉冲，情感财务皆有波折"],
+  [53,2048,"丁酉","戊辰",84,89,94,78,88,"戊辰官星入库，名望提升，晚年铺垫"],
+  [54,2049,"丁酉","己巳",89,85,93,78,85,"己巳土火并临，官旺克水，健康关注"],
+  [55,2050,"丁酉","庚午",85,80,88,73,80,"庚午金火相激，午火助财，收支平衡"],
+  [56,2051,"丁酉","辛未",80,75,84,68,75,"辛未金土旺，财运收缩，守成不冒进"],
+  [57,2052,"丁酉","壬申",75,80,85,70,79,"壬申水金并，水旺帮身，逐步稳固"],
+  [58,2053,"丁酉","癸酉",80,77,85,70,77,"癸酉比肩入库，酉金归位，平稳守局"],
+  [59,2054,"丁酉","甲戌",77,83,88,72,82,"甲戌食神入墓，秋收冬藏，布局子孙"],
+  [60,2055,"丁酉","乙亥",83,87,91,77,86,"乙亥水木相生，晚景怡然，财源稳续"],
+  [61,2056,"戊戌","丙子",87,83,91,76,83,"戊戌大运丙子年，土水激荡，健康关注"],
+  [62,2057,"戊戌","丁丑",83,86,91,77,85,"丁丑正财入库，财富积累，家业兴旺"],
+  [63,2058,"戊戌","戊寅",86,80,90,73,80,"戊寅官杀旺压制日主，宜安养身心"],
+  [64,2059,"戊戌","己卯",80,84,89,74,83,"己卯官星卯酉冲，情绪波动，宜静养"],
+  [65,2060,"戊戌","庚辰",84,78,88,70,78,"庚辰金水相生，辰库开，子女有成"],
+  [66,2061,"戊戌","辛巳",78,82,87,72,81,"辛巳金火并，财星温和，平稳安乐"],
+  [67,2062,"戊戌","壬午",82,87,91,76,86,"壬午水火既济，大运稳中，身心和谐"],
+  [68,2063,"戊戌","癸未",87,83,91,76,83,"癸未比肩财库，老树新枝，子孙绕膝"],
+  [69,2064,"戊戌","甲申",83,78,87,71,78,"甲申食神被克，精力下降，宜修养"],
+  [70,2065,"戊戌","乙酉",78,81,85,72,80,"乙酉食神归库，晚年怡然，知足常乐"],
+  [71,2066,"己亥","丙戌",81,85,89,75,84,"己亥大运丙戌年，财星暖局，安享晚年"],
+  [72,2067,"己亥","丁亥",85,81,89,74,81,"丁亥正财帮身，亥水助局，老当益壮"],
+  [73,2068,"己亥","戊子",81,76,84,68,76,"戊子官星克身，体能下降，宜保养"],
+  [74,2069,"己亥","己丑",76,79,84,70,78,"己丑土旺，气机稳定，家庭安乐"],
+  [75,2070,"己亥","庚寅",79,73,82,66,73,"庚寅金克木，保健为重，寅亥合木被冲"],
+  [76,2071,"己亥","辛卯",73,77,81,68,76,"辛卯金木相冲，关节需护，精神尚好"],
+  [77,2072,"己亥","壬辰",77,81,86,72,80,"壬辰水旺帮身有力，精力不减"],
+  [78,2073,"己亥","癸巳",81,78,85,70,78,"癸巳比肩巳火，动静皆宜，晚景温馨"],
+  [79,2074,"己亥","甲午",78,82,87,72,81,"甲午食神旺，午火财星，慧心犹存"],
+  [80,2075,"己亥","乙未",82,79,87,72,79,"乙未食伤入库，逐步回落，子孙侍奉"],
+  [81,2076,"庚子","丙申",79,74,82,67,74,"庚子大运丙申年，金水并旺，注意身体"],
+  [82,2077,"庚子","丁酉",74,70,78,63,70,"丁酉正财被克，财运一般，安享天伦"],
+  [83,2078,"庚子","戊戌",70,73,78,64,72,"戊戌官星制身，安静调养，含饴弄孙"],
+  [84,2079,"庚子","己亥",73,70,77,63,70,"己亥土水相冲，体能渐弱，生活宜简"],
+  [85,2080,"庚子","庚子",70,66,74,59,66,"庚子比运叠加，金旺克木，保养为重"],
+  [86,2081,"庚子","辛丑",66,62,70,55,62,"辛丑金旺无制，气血渐弱，宜颐养"],
+  [87,2082,"庚子","壬寅",62,66,70,57,65,"壬寅水木相生，精力小回，心态平和"],
+  [88,2083,"庚子","癸卯",66,63,70,56,63,"癸卯水木，思维犹清，含慧老龄"],
+  [89,2084,"庚子","甲辰",63,60,67,54,60,"甲辰食神入墓，渐趋平静，颐养天年"],
+  [90,2085,"庚子","乙巳",60,57,64,50,57,"乙巳木火微旺，精神尚可，心境淡然"],
+  [91,2086,"辛丑","丙午",57,54,61,48,54,"辛丑大运丙午年，火金相激，健体为先"],
+  [92,2087,"辛丑","丁未",54,57,62,48,56,"丁未正财温和，家人陪伴，心安为乐"],
+  [93,2088,"辛丑","戊申",57,53,61,46,53,"戊申官金并旺，体能受限，安享晚晴"],
+  [94,2089,"辛丑","己酉",53,50,58,44,50,"己酉土金重叠，精气渐散，守静养神"],
+  [95,2090,"辛丑","庚戌",50,47,55,41,47,"庚戌金旺，气机收敛，宜冥想调息"],
+  [96,2091,"辛丑","辛亥",47,44,52,38,44,"辛亥金水并，暮年，家人相伴"],
+  [97,2092,"辛丑","壬子",44,47,52,38,46,"壬子水旺帮身，精神一丝清明"],
+  [98,2093,"辛丑","癸丑",47,44,51,37,44,"癸丑比肩归库，人生归藏"],
+  [99,2094,"辛丑","甲寅",44,46,51,38,45,"甲寅食神，最后闪光，心境豁达"],
+  [100,2095,"辛丑","乙卯",46,43,50,36,43,"乙卯时柱归位，人生圆满落幕"]
+];
+
+const DAYUN_COLORS = {
+  "童限":"#888780","癸巳":"#534AB7","甲午":"#1D9E75","乙未":"#0F6E56",
+  "丙申":"#D85A30","丁酉":"#BA7517","戊戌":"#378ADD","己亥":"#185FA5",
+  "庚子":"#A32D2D","辛丑":"#5F5E5A"
+};
+
+const DAYUN_ORDER = ["童限","癸巳","甲午","乙未","丙申","丁酉","戊戌","己亥","庚子","辛丑"];
+
+function draw(hoveredIdx) {
+  const canvas = document.getElementById('kc');
+  const w = canvas.parentElement.clientWidth || 800;
+  const h = 420;
+  const dpr = window.devicePixelRatio || 1;
+  if(canvas.width !== w*dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = {l:32, r:8, t:12, b:52};
+  const cw = w - pad.l - pad.r;
+  const ch = h - pad.t - pad.b;
+  const n = DATA.length;
+  const barW = Math.max(2, cw / n * 0.55);
+  const gap = cw / n;
+
+  const allVals = DATA.flatMap(d=>[d[6],d[7]]);
+  const minV = Math.min(...allVals) - 3;
+  const maxV = Math.max(...allVals) + 3;
+  const toY = v => pad.t + ch * (1 - (v - minV) / (maxV - minV));
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridC = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+  const textC = isDark ? '#666' : '#aaa';
+
+  for(let g=0;g<=4;g++){
+    const y = pad.t + ch*g/4;
+    const v = Math.round(maxV - (maxV-minV)*g/4);
+    ctx.strokeStyle = gridC; ctx.lineWidth = 0.5;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+    ctx.fillStyle = textC; ctx.font = '9px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(v, pad.l-3, y+3);
+  }
+
+  let lastDY = null;
+  DATA.forEach((d, i) => {
+    const age=d[0],year=d[1],dy=d[2],gz=d[3],open=d[4],close=d[5],high=d[6],low=d[7];
+    const x = pad.l + (i + 0.5) * gap;
+    const isBull = close >= open;
+    const bull = '#1D9E75', bear = '#E24B4A';
+    const dyColor = DAYUN_COLORS[dy] || '#888';
+
+    if(dy !== lastDY && dy !== "童限") {
+      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 0.5; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(x - gap/2, pad.t); ctx.lineTo(x - gap/2, h - pad.b + 8); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = dyColor; ctx.font = '9px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(dy, x - gap/2 + 2, pad.t + 9);
+      lastDY = dy;
+    }
+
+    ctx.strokeStyle = dyColor; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, toY(high)); ctx.lineTo(x, toY(low)); ctx.stroke();
+
+    const bodyTop = Math.min(toY(open), toY(close));
+    const bodyH = Math.max(Math.abs(toY(close)-toY(open)), 1.5);
+    ctx.fillStyle = isBull ? bull : bear;
+    if(hoveredIdx === i) {
+      ctx.fillStyle = isBull ? '#5DCAA5' : '#F09595';
+    }
+    ctx.fillRect(x - barW/2, bodyTop, barW, bodyH);
+
+    if(age % 10 === 0 || age === 1) {
+      ctx.fillStyle = textC; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(age+'岁', x, h - pad.b + 13);
+      ctx.fillText(year, x, h - pad.b + 24);
+    }
+  });
+
+  if(hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < DATA.length) {
+    const d = DATA[hoveredIdx];
+    const x = pad.l + (hoveredIdx + 0.5) * gap;
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = 0.5; ctx.setLineDash([2,2]);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h-pad.b); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+let hoveredIdx = null;
+const canvas = document.getElementById('kc');
+
+function getIdx(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX || (e.touches&&e.touches[0].clientX)) - rect.left;
+  const w = canvas.parentElement.clientWidth;
+  const pad = {l:32, r:8};
+  const cw = w - pad.l - pad.r;
+  const gap = cw / DATA.length;
+  return Math.floor((mx - pad.l) / gap);
+}
+
+canvas.onmousemove = function(e) {
+  const idx = getIdx(e);
+  hoveredIdx = (idx >= 0 && idx < DATA.length) ? idx : null;
+  draw(hoveredIdx);
+  if(hoveredIdx !== null) {
+    const d = DATA[hoveredIdx];
+    const isBull = d[5] >= d[4];
+    const col = isBull ? '#1D9E75' : '#E24B4A';
+    const dir = isBull ? '▲' : '▼';
+    document.getElementById('tip').innerHTML =
+      `<span style="color:${col};font-weight:500">${dir} ${d[0]}岁（${d[1]}年）</span>　大运：<strong>${d[2]}</strong>　流年：<strong>${d[3]}</strong>　开 ${d[4]}　收 <span style="color:${col}">${d[5]}</span>　高 ${d[6]}　低 ${d[7]}　评分：<strong>${d[8]}</strong><br><span style="color:var(--color-text-secondary)">${d[9]}</span>`;
+    document.querySelectorAll('.darun-tag').forEach(t=>{
+      t.classList.toggle('active', t.dataset.dy === d[2]);
+    });
+  }
+};
+canvas.onmouseleave = function() {
+  hoveredIdx = null;
+  draw(null);
+  document.getElementById('tip').textContent = '将鼠标移至K线查看流年详批';
+  document.querySelectorAll('.darun-tag').forEach(t=>t.classList.remove('active'));
+};
+
+const drl = document.getElementById('drl');
+DAYUN_ORDER.forEach(dy => {
+  const tag = document.createElement('span');
+  tag.className = 'darun-tag';
+  tag.dataset.dy = dy;
+  tag.style.borderLeft = `3px solid ${DAYUN_COLORS[dy]||'#888'}`;
+  tag.style.borderRadius = '0 4px 4px 0';
+  tag.textContent = dy;
+  drl.appendChild(tag);
+});
+
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('kc');
+  canvas.width = 0;
+  draw(null);
+});
+
+draw(null);
+</script>

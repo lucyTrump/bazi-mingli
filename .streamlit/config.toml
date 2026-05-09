@@ -1,0 +1,13 @@
+# Streamlit 主题：用于产品化展示
+[theme]
+base = "dark"
+primaryColor = "#8B5CF6"
+# 提亮两档：深蓝灰（更易读）
+backgroundColor = "#141a2e"
+secondaryBackgroundColor = "#1b2340"
+textColor = "#E8EAF2"
+font = "sans serif"
+
+[server]
+headless = true
+
